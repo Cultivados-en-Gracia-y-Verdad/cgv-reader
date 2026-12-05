@@ -43,7 +43,10 @@ export function progressKeysForBook(bookId: ReaderBookId): ProgressKeyInfo[] {
     { key: keys.h3Flow, label: "H3 flow developments" },
     { key: keys.contrasts, label: "Contrast observations" },
     { key: keys.bookDefinitions, label: "Book definitions" },
-    { key: keys.bookThread, label: "Book thread" }
+    { key: keys.bookThread, label: "Book thread" },
+    { key: keys.manualResearch, label: "Human comparisons and explanation drafts" },
+    { key: keys.manualComparisonDraft, label: "Unfinished comparison form" },
+    { key: keys.manualExplanationDraft, label: "Unfinished explanation form" }
   ];
   if (keys.clauseAssignmentsLegacy) {
     entries.push({ key: keys.clauseAssignmentsLegacy, label: "Clause spans (legacy)" });

@@ -376,9 +376,7 @@ function subordinatingLine(
   const hebrew = /[א-ת]/.test(greek ?? "");
   switch (frameType) {
     case "purpose":
-      return parent
-        ? `${word}[^${hebrew ? "lemaan" : "hina"}] introduce el propósito de ${parent}.`
-        : `${word}[^${hebrew ? "lemaan" : "hina"}] introduce el propósito.`;
+      return `${word}[^${hebrew ? "lemaan" : "hina"}] expresa una relación de propósito con la cláusula principal.`;
     case "reason":
       return `${word}[^${hebrew ? "yaan" : footnoteKeyForGreek(greek, "gar")}] introduce la razón.`;
     case "condition":
@@ -1602,7 +1600,7 @@ export function generateManualSkeleton(metaOrOptions?: ManualMeta | GenerateManu
               return {
                 antecedentText: null,
                 explanations: [
-                  parent ? `Introduce el propósito de ${parent}.` : "Introduce el propósito."
+                  "Expresa una relación de propósito con la cláusula principal."
                 ]
               };
             case "reason":

@@ -173,6 +173,10 @@ export interface WorkshopProgressKeys {
   bookDefinitions: string;
   /** Student-named book movement thread (waypoints + labels). */
   bookThread: string;
+  /** Human comparison proposals and Compiler explanation drafts, separate from grammatical observations. */
+  manualResearch: string;
+  manualComparisonDraft: string;
+  manualExplanationDraft: string;
 }
 
 export function workshopProgressKeys(bookId: ReaderBookId): WorkshopProgressKeys {
@@ -198,6 +202,9 @@ export function workshopProgressKeys(bookId: ReaderBookId): WorkshopProgressKeys
     h3Flow: `the-reader:spanish-clause-builder:${s}:h3-flow:v1`,
     contrasts: `the-reader:spanish-clause-builder:${s}:contrasts:v1`,
     bookDefinitions: `the-reader:spanish-clause-builder:${s}:book-definitions:v1`,
-    bookThread: `the-reader:spanish-clause-builder:${s}:book-thread:v1`
+    bookThread: `the-reader:spanish-clause-builder:${s}:book-thread:v1`,
+    manualResearch: `cgv-reader:${s}:manual-research:v1`,
+    manualComparisonDraft: `cgv-reader:${s}:manual-comparison-draft:v1`,
+    manualExplanationDraft: `cgv-reader:${s}:manual-explanation-draft:v1`
   };
 }

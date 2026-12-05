@@ -169,7 +169,7 @@ export default function TextSearchTool({
                   onClick={() => handlePinBible(hit.reference, hit.spanishText || hit.greekText)}
                   disabled={!selectedLine}
                 >
-                  {selectedLine ? `Pin XRef to L${selectedLine}` : "Select a line first"}
+                  {selectedLine ? `Keep reference for review at L${selectedLine}` : "Select a line first"}
                 </button>
               </li>
             ))}

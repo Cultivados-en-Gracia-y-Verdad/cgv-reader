@@ -54,6 +54,28 @@ Push to `main` rebuilds automatically. Manual redeploy: Actions → “Deploy Re
 
 Observer uses **LBF (La Biblia Fiel)** for reverse/settled Spanish reading. Greek workstation ids stay on MorphGNT so lab progress migrates. See `docs/observer/lbf-reverse-interlinear.md`.
 
+## Observations, explanations and comparisons
+
+In **Observer**, open **Cross-references and comparison notes** below the workshop. Choose
+two published passages and record the question, similarities, differences and limits. Read
+both in context, then explicitly accept the comparison for study. Search pins remain notes
+for review; a vocabulary match does not establish meaning.
+
+In **Compiler → Explanations**, keep the textual observation beside a fuller explanation
+draft and link accepted comparisons. Unfinished forms are preserved per book and window;
+other preserved forms can be restored. Nothing is automatically saved as a clause answer
+or approved manual prose. Writer develops these drafts under the manual standard.
+
+**Export draft with explanation evidence** bundles the exact generated Markdown with the
+research, dataset identity and hashes. Also export Observer progress after the same work;
+Manager checks that they match. Dataset changes require fresh research review. Full
+progress exports include saved comparisons, explanation records and unfinished forms.
+
+Completion and independent claim audit belong to
+[`CGV-curriculo`](../herramientas/CGV-curriculo/contracts/MANUAL_CLAIM_AUDIT_CONTRACT.md).
+Compiler generation produces a draft. The method's Manager requires independent reading,
+mechanical evidence and named human approval of the exact final manual revision.
+
 ## Titus progress migration
 
 This app uses the **same localStorage keys** as the archived lab (`cgv-reader-old`). Opening it in a browser that already has lab progress picks that work up automatically. You can also import a schema-1 progress JSON (Save/Load in Observer or Compiler).

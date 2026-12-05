@@ -37,8 +37,10 @@ import MarkdownLinePreview from "./MarkdownLinePreview";
 import ReaderNotesPanel from "./ReaderNotesPanel";
 import TextSearchTool from "./TextSearchTool";
 import WordOccurrencesTool from "./WordOccurrencesTool";
+import ManualResearchPanel, { currentResearchContext, readManualResearch } from "../observer/ManualResearchPanel";
+import { buildResearchHandoff, researchReviewProblems } from "../observer/manual-research";
 
-type ToolTab = "search" | "occurrences" | "notes" | "yaml";
+type ToolTab = "search" | "occurrences" | "notes" | "yaml" | "explanations";
 
 export default function CompilerShell() {
   const { t } = useUiLanguage();
@@ -157,6 +159,13 @@ export default function CompilerShell() {
       setSelectedLine(null);
       const orphanCount = remapped.filter(item => item.lineNumber < 1).length;
       const warnings = [...result.warnings];
+      try {
+        const research = readManualResearch(bookId);
+        warnings.push(...await researchReviewProblems(research, currentResearchContext(bookId)));
+      } catch (err) {
+        warnings.push(`Research could not be loaded; approval remains blocked: ${err instanceof Error ? err.message : String(err)}`);
+      }
+      if (remapped.some(item => item.kind === "xref")) warnings.push("Legacy XRef pins do not carry comparison review evidence. Review their relevance through Observer before a manual can be approved.");
       if (orphanCount) {
         warnings.push(
           `${orphanCount} pin${orphanCount === 1 ? "" : "s"} could not rematch after regenerate — reattach in Occurrences.`
@@ -191,6 +200,18 @@ export default function CompilerShell() {
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
+  }
+
+  async function handleResearchExport() {
+    if (!exportMarkdown) return;
+    try {
+      const research = readManualResearch(bookId);
+      const handoff = await buildResearchHandoff(research, currentResearchContext(bookId), exportMarkdown);
+      const url = URL.createObjectURL(new Blob([JSON.stringify(handoff, null, 2)], { type: "application/json" }));
+      const link = document.createElement("a");
+      link.href = url; link.download = `${bookId}-compiler-research-draft.json`; link.click();
+      URL.revokeObjectURL(url);
+    } catch (err) { setError(err instanceof Error ? err.message : String(err)); }
   }
 
   function handleResetMeta() {
@@ -242,11 +263,13 @@ export default function CompilerShell() {
         <button type="button" className="compiler-export-btn" onClick={handleExport} disabled={!exportMarkdown}>
           {t.exportMd}
         </button>
+        <button type="button" className="compiler-export-btn" onClick={() => void handleResearchExport()} disabled={!exportMarkdown}>Export draft with explanation evidence</button>
         {selectedLine ? <span className="compiler-selected-line">{t.lineSelected(selectedLine)}</span> : null}
       </div>
       <p className="compiler-bible-note" id="compiler-bible-note">
         {t.compilerBibleNote}
       </p>
+      <p className="compiler-bible-note">Generation produces a draft. Observation, fuller explanation and comparison evidence remain distinct. Completion is established by the Manager's independent reviews and exact-revision human approval.</p>
 
       {error ? <p className="compiler-error">{error}</p> : null}
 
@@ -306,6 +329,7 @@ export default function CompilerShell() {
               ["search", t.search],
               ["occurrences", t.occurrences],
               ["notes", t.readerNotes],
+              ["explanations", "Explanations"],
               ["yaml", t.yaml]
             ] as const
           ).map(([id, label]) => (
@@ -341,6 +365,7 @@ export default function CompilerShell() {
             />
           ) : null}
           {toolTab === "notes" ? <ReaderNotesPanel /> : null}
+          <div hidden={toolTab !== "explanations"}><ManualResearchPanel key={bookId} bookId={bookId} mode="explanations" /></div>
           {toolTab === "yaml" ? (
             <section className="compiler-tool" aria-label={t.yaml}>
               <h2>{t.yaml}</h2>

@@ -3537,6 +3537,36 @@ button.interlinear-token--pickable:focus-visible {
   overflow-wrap: anywhere;
 }
 
+.manual-research-disclosure {
+  margin: 1.25rem 0;
+  font-size: 1.15rem;
+}
+.manual-research-panel {
+  border: 1px solid var(--reader-rule, #c9c0b1);
+  border-radius: 0.8rem;
+  padding: 1.25rem;
+  font-size: 1.1rem;
+  line-height: 1.65;
+}
+.manual-research-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  gap: 1rem;
+}
+.manual-research-panel label {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.7rem 0;
+}
+.manual-research-panel input:not([type="checkbox"]), .manual-research-panel select,
+.manual-research-panel textarea, .manual-research-panel button {
+  font: inherit;
+  padding: 0.55rem 0.7rem;
+  max-width: 100%;
+}
+.manual-research-panel textarea { min-height: 6rem; }
+.manual-research-panel details { margin: 1rem 0; }
+.manual-research-panel .manual-research-confirmation { display: flex; align-items: flex-start; }
 .macula-advisory-error {
   margin: 0 0 1rem;
   border-left: 4px solid #9c4a3a;

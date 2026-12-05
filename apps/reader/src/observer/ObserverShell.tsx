@@ -11,6 +11,7 @@ import { useUiLanguage } from "../core/UiLanguageContext";
 import { ensureWorkshopSources } from "./book-assets";
 import OPrototype from "./OPrototype";
 import SpanishClauseBuilder from "./SpanishClauseBuilder";
+import ManualResearchPanel from "./ManualResearchPanel";
 import { loadBookData } from "./o-data";
 import {
   WHOLE_BOOK_PASSAGE,
@@ -259,6 +260,7 @@ export default function ObserverShell() {
           </p>
         )}
       </div>
+      {hasLbfStructure ? <details className="manual-research-disclosure"><summary>Cross-references and comparison notes</summary><ManualResearchPanel key={bookId} bookId={bookId} mode="comparisons" /></details> : null}
     </main>
   );
 }

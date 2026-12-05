@@ -199,7 +199,7 @@ export default function WordOccurrencesTool({
                   onClick={() => handleAddXref(occurrence)}
                   disabled={!targetLine || !markdown}
                 >
-                  Pin XRef after L{targetLine ?? "?"}
+                  Keep reference for review after L{targetLine ?? "?"}
                 </button>
               </li>
             ))}
