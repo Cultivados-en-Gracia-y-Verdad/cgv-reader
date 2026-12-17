@@ -1,2 +1,2 @@
-// Compiler gathering tools will be extracted here from apps/reader/src/compiler.
-export {};
+export { renderCurriculumUnit, renderCurriculumUnitHtml, validateCurriculumDraft } from "./curriculum-unit.ts";
+export type { UnitEvidence, UnitDraft } from "./curriculum-unit.ts";

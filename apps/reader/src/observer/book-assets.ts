@@ -218,11 +218,12 @@ export async function loadMaculaAdvisory(
   const key = globKey(maculaAdvisoryFiles, `/${bookId}.macula-advisory.json`);
   if (!key) return null;
   const [raw, tokensRaw] = await Promise.all([maculaAdvisoryFiles[key](), loadTokensRaw(bookId)]);
-  const [tokenSpineSha256, targetTextSha256] = await Promise.all([
+  const [tokenSpineSha256, targetTextSha256, alignmentSha256] = await Promise.all([
     sha256Hex(tokensRaw),
-    sha256Hex(loadLbfRaw(bookId))
+    sha256Hex(loadLbfRaw(bookId)),
+    sha256Hex(loadLbfAlignmentRaw(bookId))
   ]);
-  return parseMaculaAdvisoryDataset(raw, bookId, tokenSpineSha256, targetTextSha256);
+  return parseMaculaAdvisoryDataset(raw, bookId, tokenSpineSha256, targetTextSha256, alignmentSha256);
 }
 
 export function loadTokensRawSync(bookId: ReaderBookId): string {

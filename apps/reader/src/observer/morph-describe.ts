@@ -15,6 +15,12 @@ function ch(value: string, index: number): string {
   return value[index] ?? "-";
 }
 
+function isRmacVerb(code: string): boolean {
+  // A leading 2 can mark a second tense form, not a MorphGNT person digit.
+  // The suffix distinguishes V-2AAS-2P from packed V-2AAS-P--.
+  return /^V-(?:2)?[PIFARLXY][AMPEDONQ][ISOMNP](?:-(?:[123][SP]|[NGDAV][SP][MFN]?))?$/.test(code);
+}
+
 function declensionSuffix(morph: string, allowNoGender = false): string {
   const grammaticalCase = ch(morph, 6);
   const number = ch(morph, 7);
@@ -88,7 +94,7 @@ function declinedRmac(prefix: string, morph: string, lemma = ""): string {
 export function morphGntToRmac(morph: string, lemma = ""): string {
   if (!morph || morph === "-") return morph;
   // Already RMAC verb (V-AAI-3S), not packed (V-3AAI-S--)
-  if (/^V-[PIFAXY][AMPE][ISOMNP]/.test(morph)) return morph;
+  if (isRmacVerb(morph)) return morph;
   if (morph.startsWith("V-")) return verbRmac(morph);
 
   const twoLetterPrefixes: Record<string, string> = {
@@ -118,6 +124,7 @@ export function morphGntToRmac(morph: string, lemma = ""): string {
 }
 
 function looksLikeMorphGnt(code: string): boolean {
+  if (isRmacVerb(code)) return false;
   // Packed declension: N-----NSM- / RA----GSM-
   if (/^[NADCRIPX]A?-/.test(code) && code.includes("---")) return true;
   // Packed verb: V-3AAI-S-- or V--PAP-NPM-
@@ -141,6 +148,8 @@ const RMAC_TENSE: Record<string, string> = {
   I: "imperfecto",
   F: "futuro",
   A: "aoristo",
+  R: "perfecto",
+  L: "pluscuamperfecto",
   X: "perfecto",
   Y: "pluscuamperfecto"
 };
@@ -148,7 +157,11 @@ const RMAC_VOICE: Record<string, string> = {
   A: "activa",
   M: "media",
   P: "pasiva",
-  E: "media/pasiva"
+  E: "media/pasiva",
+  D: "media deponente",
+  O: "pasiva deponente",
+  N: "media/pasiva deponente",
+  Q: "activa impersonal"
 };
 const RMAC_MOOD: Record<string, string> = {
   I: "indicativo",
@@ -180,9 +193,13 @@ export function describeRmac(rmac: string): string {
   if (!rmac) return "";
 
   if (rmac.startsWith("V-")) {
-    const [main, personNumber] = rmac.slice(2).split("-");
-    if (!main || main.length < 3) return rmac;
-    const tense = RMAC_TENSE[main[0]] ?? main[0];
+    const [encodedMain, personNumber] = rmac.slice(2).split("-");
+    if (!encodedMain || encodedMain.length < 3) return rmac;
+    const secondForm = encodedMain.startsWith("2") && encodedMain[1] in RMAC_TENSE;
+    const main = secondForm ? encodedMain.slice(1) : encodedMain;
+    if (main.length < 3) return rmac;
+    const tenseName = RMAC_TENSE[main[0]] ?? main[0];
+    const tense = secondForm ? `segundo ${tenseName}` : tenseName;
     const voice = RMAC_VOICE[main[1]] ?? main[1];
     const mood = RMAC_MOOD[main[2]] ?? main[2];
 

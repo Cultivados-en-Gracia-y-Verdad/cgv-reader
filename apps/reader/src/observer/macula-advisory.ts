@@ -1,6 +1,7 @@
 import type { ReaderBookId } from "@cgv/core";
 import type { ClauseAssignment, ClauseObservation } from "./clause-data";
 import type { FrameType } from "./clause-signals";
+import { parseMaculaStructuralEvidence, type MaculaStructuralEvidence } from "./macula-structural-evidence.ts";
 
 export const MACULA_ADVISORY_SCHEMA = "cgv.macula-advisory";
 /** Latest schema emitted by the publishing pipeline. The Reader still accepts v1. */
@@ -118,6 +119,8 @@ export interface MaculaAdvisoryDataset {
     sha256: string;
   };
   clauses: Record<string, MaculaClauseEvidence>;
+  /** Optional complete, terminal-accounted syntax for curriculum authoring. */
+  structuralEvidence?: MaculaStructuralEvidence;
 }
 
 export interface MaculaProposal {
@@ -386,7 +389,8 @@ export function parseMaculaAdvisoryDataset(
   raw: string,
   expectedBookId: ReaderBookId,
   expectedTokenSpineSha256: string,
-  expectedTargetTextSha256?: string
+  expectedTargetTextSha256?: string,
+  expectedAlignmentSha256?: string
 ): MaculaAdvisoryDataset {
   let parsed: unknown;
   try {
@@ -453,6 +457,18 @@ export function parseMaculaAdvisoryDataset(
   const clauses = Object.fromEntries(
     Object.entries(rawClauses).map(([key, value]) => [key, clause(value, key, schemaVersion)])
   );
+  let structuralEvidence: MaculaStructuralEvidence | undefined;
+  if (candidate.structuralEvidence !== undefined) {
+    const provenance = record(candidate.provenance, "provenance");
+    if (!expectedAlignmentSha256 || provenance.alignmentSha256 !== expectedAlignmentSha256) {
+      throw new Error("MACULA structural evidence alignment checksum mismatch.");
+    }
+    structuralEvidence = parseMaculaStructuralEvidence(candidate.structuralEvidence);
+    const finiteIds = structuralEvidence.tokens.filter(t => /^V-(?:2)?[A-Z]+-\d[SP]$/.test(t.morphology)).map(t => t.readerTokenId);
+    if (finiteIds.length !== Object.keys(clauses).length || finiteIds.some(id => !clauses[id])) {
+      throw new Error("MACULA structural evidence finite-clause inventory mismatch.");
+    }
+  }
   return {
     schema: MACULA_ADVISORY_SCHEMA,
     schemaVersion,
@@ -470,7 +486,8 @@ export function parseMaculaAdvisoryDataset(
       sha256: tokenSpineSha256
     },
     ...(targetText ? { targetText } : {}),
-    clauses
+    clauses,
+    ...(structuralEvidence ? { structuralEvidence } : {})
   };
 }
 
