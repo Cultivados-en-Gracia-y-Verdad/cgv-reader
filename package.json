@@ -14,7 +14,9 @@
     "check:reader-catalog": "node scripts/update-reader-catalog.mjs --check",
     "dev": "npm run dev -w @cgv/reader",
     "build": "npm run build -w @cgv/reader",
-    "preview": "npm run preview -w @cgv/reader"
+    "preview": "npm run preview -w @cgv/reader",
+    "precourses:serve": "npm run check:reader-catalog",
+    "courses:serve": "node --experimental-strip-types scripts/course-service.mjs"
   },
   "engines": {
     "node": ">=20"

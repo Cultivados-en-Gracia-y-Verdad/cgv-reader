@@ -1,23 +1,13 @@
-import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { resolve } from "node:path";
+import { resolveCgvDataPath } from "../../scripts/cgv-data-path.mjs";
 
 const rootDir = fileURLToPath(new URL(".", import.meta.url));
 const suiteRoot = resolve(rootDir, "../..");
 
-function resolveDataDir(): string {
-  const configured = process.env.CGV_DATA_PATH;
-  if (configured) return resolve(suiteRoot, configured);
-
-  const sibling = resolve(suiteRoot, "../cgv-data");
-  if (existsSync(sibling)) return sibling;
-
-  return resolve(suiteRoot, "../cgv-data");
-}
-
-const cgvDataDir = resolveDataDir();
+const cgvDataDir = resolveCgvDataPath(suiteRoot);
 
 export default defineConfig(({ command }) => ({
   base: process.env.CGV_PAGES_BASE ?? (command === "build" ? "/cgv-reader/" : "/"),
@@ -34,6 +24,9 @@ export default defineConfig(({ command }) => ({
   server: {
     port: 1423,
     strictPort: true,
+    proxy: {
+      "/api/cgv-course": { target: `http://127.0.0.1:${process.env.CGV_COURSE_PORT ?? 1430}` }
+    },
     fs: {
       allow: [suiteRoot, cgvDataDir, resolve(suiteRoot, "data")]
     }

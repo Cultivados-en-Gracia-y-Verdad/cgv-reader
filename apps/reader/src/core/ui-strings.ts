@@ -139,7 +139,7 @@ const EN: UiStrings = {
     `Mark needs a source-language spine for ${book}. Switch to a book with MorphGNT (NT) or a published OSHB spine.`,
 
   compilerKicker: "Compiler",
-  compilerTitle: book => `Manual skeleton — ${book}`,
+  compilerTitle: book => `CGV course — ${book}`,
   compilerScope:
     "Generate from Observer, then pin definitions and cross-refs. Pins survive regenerate when their target line text still exists. Tools stay along the bottom. Reader notes and pins never mix into Observer * grammar slides.",
   compilerNeedsLbf: book =>
@@ -242,7 +242,7 @@ const ES: UiStrings = {
     `Marcar necesita columna fuente para ${book}. Cambie a un libro con MorphGNT (NT) o una columna OSHB publicada.`,
 
   compilerKicker: "Compilador",
-  compilerTitle: book => `Esqueleto del manual — ${book}`,
+  compilerTitle: book => `Curso CGV — ${book}`,
   compilerScope:
     "Genere desde Observador; luego fije definiciones y referencias. Los pines sobreviven al regenerar si el texto de la línea sigue existiendo. Las herramientas están abajo. Las notas del Lector y los pines no se mezclan con las diapositivas gramaticales * de Observador.",
   compilerNeedsLbf: book =>

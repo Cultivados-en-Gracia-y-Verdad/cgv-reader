@@ -6,7 +6,7 @@
 |-------|------|
 | **Reader** | The app — ultra-clean Scripture reading + margin notes |
 | **Observer** | Optional unlock — Reader-styled workshop around the text |
-| **Compiler** | Teacher-only unlock — Scripture-only gathering; markdown export for Writer |
+| **Compiler** | Teacher-only unlock — course proposals, source checks and observation gathering |
 | **Writer** | Separate markdown editor (not in this repo) |
 
 The earlier Titus research lab lives at `cgv-reader-old` (archived). Progress keys stay compatible so lab work still migrates.
@@ -55,6 +55,10 @@ Push to `main` rebuilds automatically. Manual redeploy: Actions → “Deploy Re
 Observer uses **LBF (La Biblia Fiel)** for reverse/settled Spanish reading. Greek workstation ids stay on MorphGNT so lab progress migrates. See `docs/observer/lbf-reverse-interlinear.md`.
 
 ## Observations, explanations and comparisons
+
+**Compiler** also includes a course-proposal studio with per-book MACULA readiness alerts,
+the existing Arquitecto/Escriba workflow, independent reading, and manual/presentation draft
+exports. See [local setup and current limits](docs/compiler/course-production.md).
 
 In **Observer**, open **Cross-references and comparison notes** below the workshop. Choose
 two published passages and record the question, similarities, differences and limits. Read

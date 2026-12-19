@@ -10,6 +10,8 @@ import {
   parseMaculaAdvisoryDataset,
   type MaculaAdvisoryDataset
 } from "./macula-advisory";
+import { parsePublishedNativeMacula, type PublishedNativeMacula } from "./published-macula";
+import { CGV_DATASET_PROVENANCE } from "@cgv/core";
 
 /** Eager so Reader / Mark can load LBF sync when the book has text. */
 const lbfMdFiles = import.meta.glob(
@@ -108,6 +110,20 @@ const maculaAdvisoryFiles = import.meta.glob(
     import: "default"
   }
 ) as Record<string, () => Promise<string>>;
+const maculaManifestFiles = import.meta.glob(
+  "@cgv-data/advisories/macula/*.macula-advisory.manifest.json",
+  { query: "?raw", import: "default" }
+) as Record<string, () => Promise<string>>;
+export type MaculaPublication = PublishedNativeMacula | { kind: "clause-advisory"; advisory: MaculaAdvisoryDataset };
+
+/** Course production accepts published inputs only; never the workshop fallback. */
+export function publishedCourseAssets(bookId: ReaderBookId) {
+  return {
+    lpf: publishedLbfExists(bookId),
+    alignment: Boolean(globKey(canonicalLbfAlignmentFiles, `/alignments/${bookId}.alignment.json`)),
+    macula: Boolean(globKey(maculaAdvisoryFiles, `/${bookId}.macula-advisory.json`))
+  };
+}
 
 function globKey(files: Record<string, unknown>, endsWith: string): string | undefined {
   return Object.keys(files).find(path => path.endsWith(endsWith));
@@ -215,15 +231,28 @@ async function sha256Hex(value: string): Promise<string> {
 export async function loadMaculaAdvisory(
   bookId: ReaderBookId
 ): Promise<MaculaAdvisoryDataset | null> {
+  const publication = await loadMaculaPublication(bookId);
+  return publication?.kind === "clause-advisory" ? publication.advisory : null;
+}
+
+/** All consumers read the same published revision. Native evidence is not converted to TR clause answers. */
+export async function loadMaculaPublication(bookId: ReaderBookId): Promise<MaculaPublication | null> {
   const key = globKey(maculaAdvisoryFiles, `/${bookId}.macula-advisory.json`);
   if (!key) return null;
   const [raw, tokensRaw] = await Promise.all([maculaAdvisoryFiles[key](), loadTokensRaw(bookId)]);
+  const candidate = JSON.parse(raw);
+  if (candidate.schema === "macula-advisory") {
+    const manifest = globKey(maculaManifestFiles, `/${bookId}.macula-advisory.manifest.json`);
+    if (!manifest) throw new Error("The published MACULA structural advisory has no matching manifest.");
+    return parsePublishedNativeMacula(raw, await maculaManifestFiles[manifest](), { bookId, tokensRaw,
+      alignmentRaw: loadLbfAlignmentRaw(bookId), datasetVersion: CGV_DATASET_PROVENANCE.gitCommit });
+  }
   const [tokenSpineSha256, targetTextSha256, alignmentSha256] = await Promise.all([
     sha256Hex(tokensRaw),
     sha256Hex(loadLbfRaw(bookId)),
     sha256Hex(loadLbfAlignmentRaw(bookId))
   ]);
-  return parseMaculaAdvisoryDataset(raw, bookId, tokenSpineSha256, targetTextSha256, alignmentSha256);
+  return { kind: "clause-advisory", advisory: parseMaculaAdvisoryDataset(raw, bookId, tokenSpineSha256, targetTextSha256, alignmentSha256) };
 }
 
 export function loadTokensRawSync(bookId: ReaderBookId): string {

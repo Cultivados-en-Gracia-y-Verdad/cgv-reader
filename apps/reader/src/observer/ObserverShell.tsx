@@ -12,6 +12,7 @@ import { ensureWorkshopSources } from "./book-assets";
 import OPrototype from "./OPrototype";
 import SpanishClauseBuilder from "./SpanishClauseBuilder";
 import ManualResearchPanel from "./ManualResearchPanel";
+import CourseReadinessNotice from "../compiler/CourseReadinessNotice";
 import { loadBookData } from "./o-data";
 import {
   WHOLE_BOOK_PASSAGE,
@@ -224,6 +225,7 @@ export default function ObserverShell() {
           </button>
         </div>
       </header>
+      <CourseReadinessNotice bookId={bookId} />
 
       <div className="workshop-stage">
         {layer === "structure" ? (

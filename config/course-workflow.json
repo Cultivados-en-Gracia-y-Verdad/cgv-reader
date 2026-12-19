@@ -1,0 +1,7 @@
+{
+  "runtime": "existing-cgv-agents",
+  "mode": "course-proposals-only",
+  "writerModelAuthority": "translation-project",
+  "connection": "translation-project",
+  "execution": "authorized-gpt-task"
+}

@@ -39,11 +39,12 @@ import TextSearchTool from "./TextSearchTool";
 import WordOccurrencesTool from "./WordOccurrencesTool";
 import ManualResearchPanel, { currentResearchContext, readManualResearch } from "../observer/ManualResearchPanel";
 import { buildResearchHandoff, researchReviewProblems } from "../observer/manual-research";
+import CourseStudio from "./CourseStudio";
 
 type ToolTab = "search" | "occurrences" | "notes" | "yaml" | "explanations";
 
 export default function CompilerShell() {
-  const { t } = useUiLanguage();
+  const { t, language } = useUiLanguage();
   const [bookId, setBookId] = useState<ReaderBookId>(() => readReaderBook());
   const bookInfo = getReaderBookInfo(bookId);
   const hasLbf = readerBookHasLbfStructure(bookId);
@@ -227,8 +228,11 @@ export default function CompilerShell() {
       <header className="compiler-header">
         <p className="reader-kicker">{t.compilerKicker}</p>
         <h1>{t.compilerTitle(bookInfo.displayName)}</h1>
-        <p className="compiler-scope">{t.compilerScope}</p>
+        <p className="compiler-scope">{language === "es" ? "Cursos CGV desde el texto LPF, con estructura documentada, explicaciones y revisión independiente." : "CGV courses from LPF, with evidenced structure, fuller explanations and independent review."}</p>
       </header>
+      <CourseStudio key={bookId} bookId={bookId} />
+
+      <details className="compiler-legacy-tools"><summary>{language === "es" ? "Herramientas del esqueleto de observaciones" : "Observation skeleton tools"}</summary>
 
       {!hasLbf ? (
         <p className="compiler-error" role="status">
@@ -403,6 +407,7 @@ export default function CompilerShell() {
           ) : null}
         </div>
       </div>
+      </details>
     </main>
   );
 }

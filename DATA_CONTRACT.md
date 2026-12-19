@@ -20,6 +20,7 @@ Canonical architecture: `Biblia-LBF/docs/architecture/CGV_DATA_ARCHITECTURE.md`
 - Production builds consume a pinned, immutable `cgv-data` version.
 - Development may use a sibling `cgv-data` checkout or configured path, read-only.
 - Reader, Observer, and Compiler must use the same version-aware data loader.
+- Published MACULA advisories and their manifests come exclusively from that selected `cgv-data` revision. The Reader owns consumer code, not a second advisory dataset.
 - Alignment views consume the alignment published with the selected LBF version.
 - Unsupported schema versions fail clearly rather than being guessed or silently converted.
 - Dataset provenance and version must be inspectable in diagnostics.
@@ -39,6 +40,7 @@ User progress must never be committed into `cgv-data` or `Biblia-LBF`.
 
 - Canonical or hand-maintained LBF text.
 - Canonical or hand-maintained LBF alignment.
+- Reader-owned MACULA source or advisory datasets, advisory generation/publishing code, and unpublished advisory fallbacks.
 - Translation approval or review truth.
 - Scripts that rebuild, repair, or author LBF alignment.
 - Book-specific Scripture repair scripts.

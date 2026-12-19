@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { resolveCgvDataPath } from "./cgv-data-path.mjs";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -83,7 +84,7 @@ const BOOKS = [
 }));
 
 function parseArgs(argv) {
-  const options = { check: false, dataPath: process.env.CGV_DATA_PATH ?? "../cgv-data" };
+  const options = { check: false, dataPath: resolveCgvDataPath(REPO_ROOT) };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === "--check") {

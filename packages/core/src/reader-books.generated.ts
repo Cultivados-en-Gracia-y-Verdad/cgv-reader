@@ -3,7 +3,7 @@ import type { BibleVersionId } from "./bible-version";
 
 export const CGV_DATASET_PROVENANCE = {
   id: "cgv-data",
-  gitCommit: "9a2b198e724cbe7b6d5ffde79d9424e00d700712"
+  gitCommit: "76fe8778e32ca1d25c75dc182e8fde3c37a9d957"
 } as const;
 
 export interface GeneratedReaderBookInfo {
@@ -44,8 +44,8 @@ export const GENERATED_READER_BOOKS = [
   { id: "1pedro", displayName: "1 Pedro", rv1909: "60", testament: "nt", versions: ["NBLA", "BLE", "SPNBES", "RV1909", "LBF"], morphGntStem: "81-1Pe", hasOshb: false },
   { id: "2pedro", displayName: "2 Pedro", rv1909: "61", testament: "nt", versions: ["NBLA", "BLE", "SPNBES", "RV1909"], morphGntStem: "82-2Pe", hasOshb: false },
   { id: "1juan", displayName: "1 Juan", rv1909: "62", testament: "nt", versions: ["NBLA", "BLE", "SPNBES", "RV1909", "LBF"], morphGntStem: "83-1Jn", hasOshb: false },
-  { id: "2juan", displayName: "2 Juan", rv1909: "63", testament: "nt", versions: ["NBLA", "BLE", "SPNBES", "RV1909"], morphGntStem: "84-2Jn", hasOshb: false },
-  { id: "3juan", displayName: "3 Juan", rv1909: "64", testament: "nt", versions: ["NBLA", "BLE", "SPNBES", "RV1909"], morphGntStem: "85-3Jn", hasOshb: false },
+  { id: "2juan", displayName: "2 Juan", rv1909: "63", testament: "nt", versions: ["NBLA", "BLE", "SPNBES", "RV1909", "LBF"], morphGntStem: "84-2Jn", hasOshb: false },
+  { id: "3juan", displayName: "3 Juan", rv1909: "64", testament: "nt", versions: ["NBLA", "BLE", "SPNBES", "RV1909", "LBF"], morphGntStem: "85-3Jn", hasOshb: false },
   { id: "judas", displayName: "Judas", rv1909: "65", testament: "nt", versions: ["NBLA", "BLE", "SPNBES", "RV1909", "LBF"], morphGntStem: "86-Jud", hasOshb: false },
   { id: "apocalipsis", displayName: "Apocalipsis", rv1909: "66", testament: "nt", versions: ["NBLA", "BLE", "SPNBES", "RV1909", "LBF"], morphGntStem: "87-Re", hasOshb: false }
 ] as const satisfies readonly GeneratedReaderBookInfo[];

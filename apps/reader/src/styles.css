@@ -8136,3 +8136,21 @@ html[data-theme="dark"] :is(
     flex: 0 0 auto;
   }
 }
+/* Course production uses readable text and persistent, book-specific diagnostics. */
+.course-readiness { margin: 1.25rem 0; padding: 1.2rem 1.4rem; border: 1px solid var(--reader-line, #a9997e); border-left-width: 5px; border-radius: 12px; font-size: 1.05rem; line-height: 1.55; }
+.course-readiness h2 { margin: 0 0 .65rem; font-size: 1.25rem; line-height: 1.35; }
+.course-readiness p { margin: .65rem 0; }
+.course-readiness--blocked { border-left-color: #b67b20; background: color-mix(in srgb, #b67b20 8%, transparent); }
+.course-readiness--ready { border-left-color: #4f846c; }
+.course-readiness details { margin-top: .8rem; font-size: .95rem; }
+.course-readiness code { overflow-wrap: anywhere; }
+.course-studio { font-size: 1.05rem; line-height: 1.6; margin-bottom: 2rem; }
+.course-studio-lede { max-width: 76ch; }
+.course-actions,.course-preview-tabs { display:flex; flex-wrap:wrap; gap:.65rem; margin:1rem 0; }
+.course-actions button,.course-preview-tabs button { font:inherit; padding:.65rem 1rem; border:1px solid currentColor; border-radius:999px; background:transparent; color:inherit; cursor:pointer; }
+.course-actions button:disabled { opacity:.5; cursor:not-allowed; }
+.course-preview-tabs button[aria-pressed=true] { background:#214d52; color:#fff; }
+.course-preview { display:block; border:1px solid #a9997e; border-radius:12px; width:100%; min-height:75vh; background:#f7f4ed; }
+.course-service-notice,.course-draft-status,.course-report { padding:1rem 1.25rem; border:1px solid #a9997e; border-radius:10px; margin:1rem 0; }
+.course-job-status { overflow-wrap:anywhere; }
+.compiler-legacy-tools > summary { font-size:1.15rem; cursor:pointer; margin:1.4rem 0; }

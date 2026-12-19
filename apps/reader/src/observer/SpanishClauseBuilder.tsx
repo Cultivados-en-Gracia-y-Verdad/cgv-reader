@@ -83,7 +83,7 @@ import {
 } from "./clause-outline";
 import { loadLbfTokenSurfaces } from "./lbf-alignment";
 import { describeMorph, ensureVerseInterlinear, getVerseInterlinear } from "./o-data";
-import { loadMaculaAdvisory } from "./book-assets";
+import { loadMaculaPublication } from "./book-assets";
 import {
   verifyWithMacula,
   type MaculaAdvisoryDataset,
@@ -744,6 +744,7 @@ export default function SpanishClauseBuilder({
   const [maculaDataset, setMaculaDataset] = useState<MaculaAdvisoryDataset | null>(null);
   const [maculaLoadError, setMaculaLoadError] = useState<string | null>(null);
   const [maculaLoadComplete, setMaculaLoadComplete] = useState(false);
+  const [nativeMaculaPublished, setNativeMaculaPublished] = useState(false);
   const [revealedMaculaIds, setRevealedMaculaIds] = useState<Set<string>>(() => new Set());
   const verses = useMemo(
     () =>
@@ -769,11 +770,13 @@ export default function SpanishClauseBuilder({
     setMaculaDataset(null);
     setMaculaLoadError(null);
     setMaculaLoadComplete(false);
+    setNativeMaculaPublished(false);
     setRevealedMaculaIds(new Set());
-    void loadMaculaAdvisory(bookId).then(
-      dataset => {
+    void loadMaculaPublication(bookId).then(
+      publication => {
         if (!cancelled) {
-          setMaculaDataset(dataset);
+          setMaculaDataset(publication?.kind === "clause-advisory" ? publication.advisory : null);
+          setNativeMaculaPublished(publication?.kind === "native-sblgnt");
           setMaculaLoadComplete(true);
         }
       },
@@ -6236,7 +6239,9 @@ export default function SpanishClauseBuilder({
 
                   {maculaLoadComplete && !maculaLoadError && activeBeginningVerbId && !activeMaculaEvidence ? (
                     <p className="macula-advisory-unavailable" role="status">
-                      {language === "es"
+                      {nativeMaculaPublished ? (language === "es"
+                        ? "La evidencia estructural MACULA está publicada y disponible para el creador de cursos. Todavía no contiene respuestas aprobadas para esta cláusula LPF/TR."
+                        : "Published MACULA structural evidence is available to the course creator. It does not yet supply approved answers for this LPF/TR clause.") : language === "es"
                         ? "La ayuda del segundo testigo no está disponible para esta cláusula. No se ha publicado una asesoría aprobada en la versión seleccionada de cgv-data."
                         : "Second-witness help is unavailable for this clause. No approved advisory has been published in the selected cgv-data release."}
                     </p>
