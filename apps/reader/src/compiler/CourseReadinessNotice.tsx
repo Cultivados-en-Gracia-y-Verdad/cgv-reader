@@ -25,6 +25,7 @@ export default function CourseReadinessNotice({ bookId, readiness: supplied }: {
   const { language } = useUiLanguage();
   const es = language === "es";
   const book = getReaderBookInfo(bookId).displayName;
+  const review = supplied?.lexicalReview;
   const ready = readiness?.canDraftBook === true;
   return <section className={`course-readiness ${ready ? "course-readiness--ready" : "course-readiness--blocked"}`}
     role={readiness && !ready ? "alert" : "status"} aria-live="polite">
@@ -44,6 +45,18 @@ export default function CourseReadinessNotice({ bookId, readiness: supplied }: {
         : "Resolve this through the book’s approval and publication process in Biblia-LPF → cgv-data."}</p>
     </> : readiness ? <p>{es ? "Esto verifica las fuentes, no la aprobación del curso. El borrador necesita una lectura independiente y las revisiones requeridas."
       : "This checks source readiness, not course approval. The draft still needs independent reading and the required reviews."}</p> : null}
+    {review && <details className="lexical-review">
+      <summary>{es ? "MACULA · Conexiones LPF pendientes" : "MACULA · LPF connections awaiting review"} ({review.gaps.length})</summary>
+      <p>{es
+        ? `${review.full} unidades con igual número de tokens de ambas fuentes, ${review.partial} parciales y ${review.absent} sin conexión. Ni el conteo ni las ${review.candidates} comparaciones propuestas verifican cada correspondencia con el TR o la gramática de la LPF.`
+        : `${review.full} units with matching token counts, ${review.partial} partial and ${review.absent} unlinked. Neither the counts nor the ${review.candidates} proposed comparisons verify individual TR correspondences or LPF grammar.`}</p>
+      <ul>{review.gaps.map(gap => <li key={gap.unitId}>
+        <strong>{gap.reference} · <i>«{gap.surface}»</i></strong> — {gap.coverage === "partial"
+          ? (es ? "Conexión parcial" : "Partial connection") : (es ? "Sin conexión" : "Unlinked")}
+        {gap.candidate && <div>{es ? "Posible comparación" : "Possible comparison"} · SBLGNT {gap.sourceVerse} <span lang="grc">{gap.candidate}</span></div>}
+        <div lang="en">{gap.reason}</div>
+      </li>)}</ul>
+    </details>}
     {readiness?.warnings?.length ? <details open><summary>{es ? "Límites de la evidencia publicada" : "Published evidence limits"}</summary>
       <ul>{readiness.warnings.map(warning => <li key={warning}>{warning}</li>)}</ul>
     </details> : null}

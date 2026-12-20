@@ -33,6 +33,12 @@ export function courseEvidenceView(inputs) {
     const group = native?.[witness.id.slice("macula:".length)];
     lines.push(`${witness.id} | ${JSON.stringify(group?.labels ?? {})} | LPF ${spans(witness.anchors)} | children=${JSON.stringify(group?.children ?? [])}${witness.usable === false ? " | WITHHELD / DO NOT CITE" : ""}`);
   }
+  const review = inputs.sourceReadiness?.lexicalReview;
+  if (review) {
+    lines.push("", "## Unreviewed lexical comparisons · DO NOT CITE as LPF/TR grammar",
+      "These comparisons grant no new token links. A missing connection is a data limit.");
+    for (const gap of review.gaps) lines.push(`${gap.reference} «${gap.surface}» [${gap.unitId}] | ${gap.coverage} | ${gap.kind} | ${gap.candidate ? `possible SBLGNT ${gap.sourceVerse} ${gap.candidate}` : "no candidate"} | ${gap.reason}`);
+  }
   lines.push("", "## Inspection", "The full frozen source-evidence.json contains original publication/manifest, alignment offsets, token/source identities and all witness records. This compact view does not generate or repair any alignment.");
   return lines.join("\n");
 }

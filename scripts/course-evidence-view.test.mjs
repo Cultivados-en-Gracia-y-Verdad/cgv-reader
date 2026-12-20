@@ -14,3 +14,12 @@ test("the compact reading view preserves source order, exact word IDs and withhe
   assert.match(view, /macula:g1.*LPF 1–2.*WITHHELD \/ DO NOT CITE/);
   assert.ok(view.includes("Synthetic connection gap."));
 });
+
+test("lexical exceptions retain distinct LPF and native verse references outside the witness list", () => {
+  const view = courseEvidenceView({ source: { words: [], verses: [] }, advisory: {},
+    sourceReadiness: { lexicalReview: { gaps: [{ reference: "Fixture 1:1", surface: "example", unitId: "u1",
+      coverage: "absent", kind: "boundary", sourceVerse: "1:2", candidate: "test", reason: "Synthetic." }] } } });
+  assert.match(view, /Unreviewed lexical comparisons · DO NOT CITE/);
+  assert.match(view, /Fixture 1:1 «example».*possible SBLGNT 1:2 test/);
+  assert.doesNotMatch(view, /word:u1/);
+});

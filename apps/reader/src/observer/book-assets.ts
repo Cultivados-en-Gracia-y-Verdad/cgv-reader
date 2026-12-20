@@ -114,6 +114,10 @@ const maculaManifestFiles = import.meta.glob(
   "@cgv-data/advisories/macula/*.macula-advisory.manifest.json",
   { query: "?raw", import: "default" }
 ) as Record<string, () => Promise<string>>;
+const maculaVerificationFiles = import.meta.glob(
+  "@cgv-data/advisories/macula/*.macula-verification.manifest.json",
+  { query: "?raw", import: "default" }
+) as Record<string, () => Promise<string>>;
 export type MaculaPublication = PublishedNativeMacula | { kind: "clause-advisory"; advisory: MaculaAdvisoryDataset };
 
 /** Course production accepts published inputs only; never the workshop fallback. */
@@ -244,7 +248,9 @@ export async function loadMaculaPublication(bookId: ReaderBookId): Promise<Macul
   if (candidate.schema === "macula-advisory") {
     const manifest = globKey(maculaManifestFiles, `/${bookId}.macula-advisory.manifest.json`);
     if (!manifest) throw new Error("The published MACULA structural advisory has no matching manifest.");
+    const verification = globKey(maculaVerificationFiles, `/${bookId}.macula-verification.manifest.json`);
     return parsePublishedNativeMacula(raw, await maculaManifestFiles[manifest](), { bookId, tokensRaw,
+      verificationRaw: verification ? await maculaVerificationFiles[verification]() : undefined, lpfRaw: loadLbfRaw(bookId),
       alignmentRaw: loadLbfAlignmentRaw(bookId), datasetVersion: CGV_DATASET_PROVENANCE.gitCommit });
   }
   const [tokenSpineSha256, targetTextSha256, alignmentSha256] = await Promise.all([

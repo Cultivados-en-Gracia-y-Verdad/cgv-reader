@@ -8143,6 +8143,9 @@ html[data-theme="dark"] :is(
 .course-readiness--blocked { border-left-color: #b67b20; background: color-mix(in srgb, #b67b20 8%, transparent); }
 .course-readiness--ready { border-left-color: #4f846c; }
 .course-readiness details { margin-top: .8rem; font-size: .95rem; }
+.course-readiness details.lexical-review { font-size: 1.12rem; }
+.lexical-review summary { font-weight: 700; cursor: pointer; }
+.lexical-review li { margin-block: 1rem; }
 .course-readiness code { overflow-wrap: anywhere; }
 .course-studio { font-size: 1.05rem; line-height: 1.6; margin-bottom: 2rem; }
 .course-studio-lede { max-width: 76ch; }

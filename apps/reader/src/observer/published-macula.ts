@@ -1,3 +1,4 @@
+import type { LexicalReview } from "../../../../packages/compiler/src/course-readiness";
 /** Consumer for the publisher's native SBLGNT advisory. This does not create TR syntax. */
 export interface PublishedMaculaToken {
   id: string; readerTokenId: string; reference: string; surface: string; lemma: string; morphology: string; linked: boolean;
@@ -7,12 +8,15 @@ export interface PublishedMaculaGroup {
 }
 export interface PublishedNativeMacula {
   kind: "native-sblgnt"; bookId: string; schema: "macula-advisory"; schemaVersion: 2;
+  lexicalReview?: LexicalReview;
+  lpfReferences?: string[];
+  withheldMorphology?: string[];
   publication: Record<string, unknown>; manifest: Record<string, unknown>;
   tokens: PublishedMaculaToken[]; groups: PublishedMaculaGroup[]; references: string[];
   canonicalTokenCount: number; unmappedCanonicalTokens: number; unlinkedReaderTokenIds: string[];
   unitsWithoutReaderTokens: number; partialGroups: number; warnings: string[];
 }
-interface Inputs { bookId: string; tokensRaw: string; alignmentRaw: string; datasetVersion: string }
+interface Inputs { verificationRaw?: string; lpfRaw?: string; bookId: string; tokensRaw: string; alignmentRaw: string; datasetVersion: string }
 const fail = (message: string): never => { throw new Error(`Invalid published MACULA advisory: ${message}`); };
 const row = (value: unknown, label: string): Record<string, any> => value && typeof value === "object" && !Array.isArray(value)
   ? value as Record<string, any> : fail(`${label} must be an object`);
@@ -142,7 +146,116 @@ export async function parsePublishedNativeMacula(raw: string, manifestRaw: strin
   const warnings = ["MACULA supplies unreviewed SBLGNT structural evidence. It is a second witness, not an approved TR/LPF clause analysis.",
     `${bridge.unmappedCanonicalTokenCount} TR tokens have no published Reader-token bridge; no MACULA syntax is inferred for them.`,
     `${unlinked.length} native Reader tokens and ${partialGroups} structural groups have incomplete LPF connections. These limits remain visible in the review draft.`];
-  return { kind: "native-sblgnt", bookId: inputs.bookId, schema: "macula-advisory", schemaVersion: 2, publication: p, manifest,
+  const review = await lexicalReview(p, alignment, inputs, tokens, groups);
+  if (review) warnings.push(`${inputs.verificationRaw === undefined ? "LPF lexical evidence is machine-unreviewed." : "Published verification covers lexical comparisons only."} ${review.partial} partial and ${review.absent} absent connections remain withheld. The ${review.candidates} proposed comparisons establish no TR links or grammatical roles.`);
+  // Native verse numbering stays intact. Only a published, independently
+  // scoped LPF inventory can supply different references for LPF coverage.
+  const scope = p.lpfEvidence?.lpfScope;
+  let lpfReferences: string[] | undefined;
+  if (scope !== undefined || manifest.lpfEvidence?.lpfScope !== undefined) {
+    if (!review || scope?.wholeBook !== true || !Number.isSafeInteger(scope.chapter) || scope.chapter < 1
+      || !Array.isArray(scope.verses) || !scope.verses.length
+      || scope.verses.some((v: number, i: number) => !Number.isSafeInteger(v) || v <= (scope.verses[i-1] ?? 0))
+      || JSON.stringify(scope) !== JSON.stringify(manifest.lpfEvidence?.lpfScope)) fail("invalid LPF scope");
+    const declared: string[] = scope.verses.map((v: number) => `${scope.chapter}:${v}`);
+    const aligned = [...new Set<string>(p.lpfEvidence.units.map((u: {reference: string}) =>
+      /(\d+:\d+)$/.exec(u.reference)?.[1] ?? ""))];
+    if (!equal(declared, aligned)) fail("LPF scope differs from aligned units");
+    lpfReferences = declared;
+    if (!equal(declared, references)) warnings.push(
+      `LPF has ${declared.length} verses and SBLGNT has ${references.length}. Each retains its published numbering. Lexical comparisons do not establish grammatical links.`);
+  }
+  const withheldMorphology: string[] = [];
+  if (inputs.verificationRaw !== undefined) {
+    const v = row(JSON.parse(inputs.verificationRaw), "verification manifest");
+    if (!review || v.schema !== "macula-verification-manifest" || v.schemaVersion !== 1 || v.version !== "1.0.0"
+      || v.book !== inputs.bookId || v.approval !== null || v.grammarTransfer !== false || v.scope !== "LPF lexical advisory"
+      || !sha40(v.checkedRevision) || !sha64(v.binding) || !sha64(v.evidenceSha256)
+      || v.advisorySha256 !== advisorySha || v.manifestSha256 !== await sha256(manifestRaw)
+      || !Array.isArray(v.exclusions) || v.finished !== true || v.blockingCases !== 0
+      || v.status !== (v.exclusions.length ? "verified-with-limits" : "verified")
+      || v.lexicalCases !== review.gaps.length || v.cases !== v.lexicalCases + v.exclusions.length)
+      fail("invalid or stale lexical verification manifest");
+    const seen = new Set<string>();
+    for (const item of v.exclusions) {
+      const x = row(item, "excluded feature"), key = x.terminal + "/" + x.unavailable;
+      const attrs = p.lpfEvidence.sourceWordAttributes[x.terminal];
+      const token = tokens.find(t => t.id === x.terminal);
+      if (!token || !attrs || seen.has(key) || !["case","gender","tense","voice","number"].includes(x.unavailable)
+        || !x.sourceCode || !x.structuredValue || token.morphology !== x.publishedCode
+        || attrs.morph !== x.sourceCode || attrs[x.unavailable] !== x.structuredValue
+        || p.lpfEvidence.units.some((u: any) => u.supplement?.correspondence?.terminal === x.terminal))
+        fail("invalid lexical verification exclusion");
+      seen.add(key);
+      if (!withheldMorphology.includes(token!.id)) withheldMorphology.push(token!.id);
+      warnings.push(`Published lexical verification excludes ${x.unavailable} at ${x.terminal}. The combined morphology code is withheld from course evidence.`);
+    }
+  }
+  return { withheldMorphology, lpfReferences, lexicalReview: review, kind: "native-sblgnt", bookId: inputs.bookId, schema: "macula-advisory", schemaVersion: 2, publication: p, manifest,
     tokens, groups, references, canonicalTokenCount: bridge.canonicalTokenCount, unmappedCanonicalTokens: bridge.unmappedCanonicalTokenCount,
     unlinkedReaderTokenIds: unlinked, unitsWithoutReaderTokens: withoutReader, partialGroups, warnings };
+}
+
+// Lexical comparisons never contribute token joins, syntactic witnesses or clause answers.
+async function lexicalReview(p: Record<string, any>, alignment: Record<string, any>, inputs: Inputs,
+  tokens: PublishedMaculaToken[], groups: PublishedMaculaGroup[]): Promise<LexicalReview | undefined> {
+  if (p.lpfEvidence === undefined) return;
+  const e = row(p.lpfEvidence, "LPF evidence");
+  if (e.schema !== "lpf-macula-evidence" || e.schemaVersion !== 1 || e.version !== "1.0.0"
+    || e.status !== "machine-unreviewed") fail("unsupported MACULA lexical evidence format or review status");
+  const hashes = row(e.inputs?.inputs, "lexical inputs");
+  if (hashes[p.destination.path] !== p.destination.sha256 || hashes[p.reader.path] !== p.reader.sha256
+    || typeof inputs.lpfRaw !== "string" || hashes[`bibles/LBF/${inputs.bookId}.lbf.md`] !== await sha256(inputs.lpfRaw))
+    fail("lexical evidence does not match selected LPF, alignment or token spine");
+  const words = new Map(tokens.map(t => [t.id, t]));
+  const nodes = new Map(groups.map(g => [g.id, g]));
+  for (const [attributes, inventory] of [[e.sourceWordAttributes, words], [e.sourceGroupAttributes, nodes]] as const) {
+    for (const [id, attrs] of Object.entries(row(attributes, "native attributes"))) {
+      if (!inventory.has(id) || Object.values(row(attrs, id)).some(v => typeof v !== "string")) fail("invalid native attributes");
+    }
+  }
+  if (Object.keys(e.sourceWordAttributes).length !== words.size) fail("incomplete native word attributes");
+  const expected = alignment.links.flatMap((link: any) => link.units.map((unit: any) => ({ unit, reference: link.reference })));
+  if (!Array.isArray(e.units) || e.units.length !== expected.length) fail("incomplete lexical units");
+  const review: LexicalReview = { full: 0, partial: 0, absent: 0, candidates: 0, gaps: [] };
+  const terminals = new Set<string>(), counts = new Map<string, number>();
+  for (const [index, { unit, reference }] of expected.entries()) {
+    const u = row(e.units[index], "lexical unit");
+    const coverage = !unit.sourceTokenIds.length ? "absent"
+      : unit.sourceTokenIds.length === unit.canonicalSourceTokenIds.length ? "full" : "partial";
+    if (["surface", "sourceTokenIds", "canonicalSourceTokenIds"].some(key =>
+      key in u && JSON.stringify(u[key]) !== JSON.stringify(unit[key]))) fail("conflicting lexical unit fields");
+    if (u.unitId !== unit.unitId || u.reference !== reference || u.charStart !== unit.charStart || u.charEnd !== unit.charEnd
+      || u.publishedCoverage !== coverage || !Number.isSafeInteger(u.charStart) || u.charStart < 0
+      || !Number.isSafeInteger(u.charEnd) || u.charEnd <= u.charStart) fail("lexical unit differs from published alignment");
+    review[coverage]++;
+    if (coverage === "full") {
+      if (u.supplement !== null) fail("unexpected lexical supplement");
+      continue;
+    }
+    const s = row(u.supplement, "lexical supplement");
+    if (s.grammarTransfer !== false || s.verifiedTRLink !== false || typeof s.reason !== "string" || !s.reason.trim()
+      || !["boundary","difference","form","lemma","lexical","shared"].includes(s.kind)
+      || !tokens.some(t => t.reference === s.sourceVerse)) fail("invalid or unsafe lexical supplement");
+    counts.set(s.kind, (counts.get(s.kind) ?? 0) + 1);
+    let candidate = null;
+    if (s.correspondence !== null) {
+      const c = row(s.correspondence, "lexical candidate"), token = words.get(c.terminal);
+      const path = strings(c.nativeGroupPath, "candidate group path");
+      const normalize = (word: string) => word.normalize("NFC").replace(/^[\s⸀⸂⸃.,·’—;;:!?]+|[\s⸀⸂⸃.,·’—;;:!?]+$/gu, "");
+      if (!token || c.state !== "machine-evidence" || token.readerTokenId !== c.nativeId || token.lemma !== c.lemma
+        || token.reference !== s.sourceVerse || typeof c.surface !== "string" || normalize(token.surface) !== normalize(c.surface)
+        || !path.length || path.some((id, i) => !nodes.get(id)?.children.includes(path[i+1] ?? c.terminal)))
+        fail("invalid native lexical candidate");
+      terminals.add(c.terminal); review.candidates++; candidate = c.surface;
+    }
+    review.gaps.push({ unitId: unit.unitId, reference, surface: unit.surface, coverage, reason: s.reason,
+      kind: s.kind, sourceVerse: s.sourceVerse, candidate });
+  }
+  const stats = row(e.statistics, "lexical statistics");
+  if (stats.newVerifiedLinks !== 0 || stats.accountedUnits !== expected.length || stats.supplementalUnits !== review.candidates
+    || stats.distinctSupplementalTerminals !== terminals.size || Object.keys(row(stats.classifications, "classifications")).length !== counts.size
+    || [...counts].some(([kind, n]) => stats.classifications[kind] !== n)
+    || (["full","partial","absent"] as const).some(key => stats.published?.[key] !== review[key])) fail("lexical statistics disagree");
+  return review;
 }

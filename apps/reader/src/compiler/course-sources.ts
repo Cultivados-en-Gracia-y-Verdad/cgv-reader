@@ -42,7 +42,7 @@ export async function loadCourseReadiness(bookId: ReaderBookId): Promise<CourseR
     errorStage = "macula";
     const publication = await loadMaculaPublication(bookId);
     if (publication?.kind === "native-sblgnt") input.nativePublication = {
-      references: publication.references, tokenCount: publication.tokens.length, linkedNativeTokens: publication.tokens.filter(t => t.linked).length,
+      lexicalReview: publication.lexicalReview, references: publication.lpfReferences ?? publication.references, tokenCount: publication.tokens.length, linkedNativeTokens: publication.tokens.filter(t => t.linked).length,
       unmappedCanonicalTokens: publication.unmappedCanonicalTokens, warnings: publication.warnings
     };
     else input.advisory = publication?.advisory ?? null;
@@ -96,9 +96,10 @@ export async function loadCourseInputs(bookId: ReaderBookId) {
 
 function nativeCourseInputs(book: Awaited<ReturnType<typeof loadReaderBook>>, publication: PublishedNativeMacula,
   alignment: any, readiness: CourseReadiness, fingerprint: string) {
+  const withheld = new Set(publication.withheldMorphology);
   const source = buildCourseSource({ bookId: book.id, title: book.title, datasetVersion: readiness.datasetVersion,
     fingerprint, verses: book.verses, originalTextBasis: "LPF/TR1894 text and alignment; native MACULA SBLGNT is a separately identified second witness.",
-    dataLimitations: [...publication.warnings], morphology: publication.tokens.map(token => {
+    dataLimitations: [...publication.warnings], morphology: publication.tokens.filter(t => !withheld.has(t.id)).map(token => {
       const code = morphGntToRmac(token.morphology, token.lemma);
       return { tokenId: token.readerTokenId, surface: token.surface, code,
         description: `SBLGNT · ${describeMorph(code)}. The published LPF Reader-token bridge controls applicability.` };
@@ -114,6 +115,8 @@ function nativeCourseInputs(book: Awaited<ReturnType<typeof loadReaderBook>>, pu
   const tokens = new Map(publication.tokens.map(token => [token.id, token]));
   const witnesses: SourceWitness[] = publication.tokens.map(token => {
     const witness = courseTokenWitness(`word:${token.readerTokenId}`, [token.readerTokenId], safeTargets, "source-token");
+    if (withheld.has(token.id)) return { ...witness, basis: "SBLGNT", usable: false,
+      limitation: "Published lexical verification excludes a feature of this morphology code." };
     return { ...witness, basis: "SBLGNT", usable: witness.anchors.length > 0,
       limitation: witness.anchors.length ? "Native SBLGNT morphology linked through a published LPF alignment unit; no new TR correspondence is asserted."
         : "This native SBLGNT token has no unambiguous published LPF target. A missing or mixed Reader/TR unit cannot establish its LPF grammar." };
@@ -134,9 +137,9 @@ function nativeCourseInputs(book: Awaited<ReturnType<typeof loadReaderBook>>, pu
     if (!usable) heldGroups++;
     witnesses.push({ ...witness, basis: "SBLGNT", usable, limitation: usable
       ? "Unreviewed native SBLGNT structure, offered as a second witness only. The independent reading must test the LPF relationship."
-      : "A native terminal or intervening TR/LPF material lacks a published connection. This group cannot establish an LPF/TR grammatical relationship." });
+      : "A terminal is excluded or the published TR/LPF connection is incomplete. This group cannot establish an LPF/TR grammatical relationship." });
   }
-  source.dataLimitations!.push(`${heldGroups} native groups are withheld as LPF grammatical witnesses because the published connection is incomplete.`);
+  source.dataLimitations!.push(`${heldGroups} native groups are withheld as LPF grammatical witnesses because a terminal is excluded or the published connection is incomplete.`);
   const mixed = targets.filter(t => t.sourceIds.length && !t.usable);
   if (mixed.length) source.dataLimitations!.push(`${mixed.length} published LPF units mix different Reader/TR token counts (${mixed.flatMap(t => t.references).join(", ")}). These units are withheld; no individual correspondence is guessed.`);
   const affected = [...new Set(publication.tokens.filter(t => !t.linked).map(t => t.reference))];

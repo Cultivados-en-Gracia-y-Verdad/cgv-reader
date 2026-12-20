@@ -3,7 +3,7 @@ import type { BibleVersionId } from "./bible-version";
 
 export const CGV_DATASET_PROVENANCE = {
   id: "cgv-data",
-  gitCommit: "76fe8778e32ca1d25c75dc182e8fde3c37a9d957"
+  gitCommit: "63f56eb7914486efbf7c9c4e7e41b43d7682c216"
 } as const;
 
 export interface GeneratedReaderBookInfo {

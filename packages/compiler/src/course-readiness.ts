@@ -1,3 +1,9 @@
+export interface LexicalReview {
+  full: number; partial: number; absent: number; candidates: number;
+  gaps: Array<{ unitId: string; reference: string; surface: string; coverage: "partial" | "absent";
+    reason: string; kind: string; sourceVerse: string; candidate: string | null }>;
+}
+
 /** Application diagnostics, not Manager gate states or a release verdict. */
 export interface CourseReadiness {
   bookId: string;
@@ -11,6 +17,7 @@ export interface CourseReadiness {
   expectedTokens: number | null;
   warnings?: string[];
   evidenceBasis?: "TR1894" | "SBLGNT";
+  lexicalReview?: LexicalReview;
   nativeInventory?: { tokens: number; linkedToLpf: number; unlinked: number };
   canonicalInventory?: { tokens: number; bridged: number; unbridged: number };
 }
@@ -33,7 +40,7 @@ export interface ReadinessInput {
   error?: string;
   unsupportedSchema?: boolean;
   errorStage?: "alignment" | "macula";
-  nativePublication?: { references: string[]; tokenCount: number; linkedNativeTokens: number; unmappedCanonicalTokens: number; warnings: string[] };
+  nativePublication?: { lexicalReview?: CourseReadiness["lexicalReview"]; references: string[]; tokenCount: number; linkedNativeTokens: number; unmappedCanonicalTokens: number; warnings: string[] };
 }
 
 export function assessCourseReadiness(input: ReadinessInput): CourseReadiness {
@@ -56,6 +63,7 @@ export function assessCourseReadiness(input: ReadinessInput): CourseReadiness {
     result.coveredTokens = native.linkedNativeTokens;
     result.evidenceBasis = "SBLGNT";
     result.warnings = native.warnings;
+    if (native.lexicalReview) result.lexicalReview = native.lexicalReview;
     if (!native.tokenCount || result.coveredVerses !== expected.size || native.references.some(ref => !expected.has(ref))
       || !Number.isSafeInteger(native.linkedNativeTokens) || native.linkedNativeTokens < 0 || native.linkedNativeTokens > native.tokenCount
       || native.linkedNativeTokens + native.unmappedCanonicalTokens !== input.expectedCanonicalTokens) return fail("partial-macula", "Published native MACULA evidence or its separate LPF/TR inventory is incomplete.");
